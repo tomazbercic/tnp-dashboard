@@ -27,6 +27,7 @@ z `#toggle-goatcounter` na koncu naslova (enako jih spet vklopiš).
 - `tnp-dashboard/archive.json` – arhiv podatkov za izbiro obdobja (dnevni obisk, urna temperatura, padavine, veter, pretoki)
 - `tnp-dashboard/osm.json` – žičnice in vlečnice v obratovanju, kolesarske in gorskokolesarske poti (OSM, statično)
 - `scripts/fetch_data.py` – zbere sveže podatke in jih doda v `archive.json` (samo standardna knjižnica Pythona)
+- `tests/test_fetch_data.py` – preizkusi s simuliranimi izpadi virov, brez omrežja (`python -m unittest discover tests`)
 - `scripts/fetch_osm.py` – iz Overpass API ponovno zgradi `osm.json` (po potrebi, npr. enkrat na sezono)
 - `video/` – snemanje videa 3D MAP 013/100 (glej spodaj), končni posnetki v `video/out/`
 - `.github/workflows/pages.yml` – ob vsakem potisku na `main` objavi mapo `tnp-dashboard` na GitHub Pages
@@ -48,6 +49,11 @@ git push
 Potisk na GitHub v minuti posodobi javno stran. V Claude se `archive.json` objavi še na artefakt.
 Oboje vsak dan samodejno naredi načrtovano opravilo »TNP dashboard: osveži podatke« v aplikaciji Claude
 (teče, ko je aplikacija odprta na tem računalniku).
+
+Izpadi: če vir ali posamezna postaja ne odgovori, se podatki iz drugih virov vseeno shranijo, že shranjene
+vrednosti ostanejo nespremenjene, prazne ure pa dopolni naslednji zagon, ki vir doseže (vreme in obisk do 60 dni
+nazaj, pretoki do 30 dni). Na koncu izpisa vrstica `OUTAGE` pove, kateri vir ni dal ničesar, `INCOMPLETE` pa, pri
+katerih postajah kaj manjka. Skripta vrne napako (in datoteke ne spremeni) le, če ne odgovori noben vir.
 
 Viri in omejitve:
 - števci TNP: stran posameznega števca, zadnjih 60 dni
