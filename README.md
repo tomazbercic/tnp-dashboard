@@ -31,12 +31,20 @@ z `#toggle-goatcounter` na koncu naslova (enako jih spet vklopiš).
 - `scripts/fetch_osm.py` – iz Overpass API ponovno zgradi `osm.json` (po potrebi, npr. enkrat na sezono)
 - `video/` – snemanje videa 3D MAP 013/100 (glej spodaj), končni posnetki v `video/out/`
 - `.github/workflows/pages.yml` – ob vsakem potisku na `main` objavi mapo `tnp-dashboard` na GitHub Pages
+- `.github/workflows/data.yml` – vsak dan osveži `archive.json`, ga potisne na `main` in sproži objavo strani
 - `.claude/launch.json` – lokalni predogled (`python -m http.server 8765 --directory tnp-dashboard`), ni v repozitoriju
 
 Skripte, s katerimi so bili na računalniku XPS 12. 11. 2026 pripravljeni statični sloji (relief, OSM, GTFS),
 niso tu; ostale so v tisti seji na XPS-u.
 
 ## Osveževanje podatkov
+
+Vsak dan ob 10.17 (po ljubljanskem času, GitHub lahko zamuja) podatke osveži GitHub Actions, računalnik je lahko
+ugasnjen. Ročni zagon: zavihek Actions → Data → Run workflow. Če kateri od virov ne da ničesar, se preostali podatki
+vseeno objavijo, zagon pa se obarva rdeče in GitHub pošlje e-pošto. Ob PR-ju, ki spremeni skripto, se poženejo
+preizkusi in poskusno branje pravih virov brez objave.
+
+Ročno z računalnika (najprej `git pull`, ker `archive.json` spreminja tudi GitHub):
 
 ```
 python -I scripts/fetch_data.py tnp-dashboard/archive.json
@@ -46,9 +54,10 @@ git commit -m "Data to YYYY-MM-DD"
 git push
 ```
 
-Potisk na GitHub v minuti posodobi javno stran. V Claude se `archive.json` objavi še na artefakt.
-Oboje vsak dan samodejno naredi načrtovano opravilo »TNP dashboard: osveži podatke« v aplikaciji Claude
-(teče, ko je aplikacija odprta na tem računalniku).
+Potisk na GitHub v minuti posodobi javno stran. Artefakta na claude.ai GitHub ne more osvežiti: to še vedno dela
+načrtovano opravilo »TNP dashboard: osveži podatke« v aplikaciji Claude (teče, ko je aplikacija odprta na tem
+računalniku). Opravilo naj `archive.json` samo prevzame z `git pull` in objavi na artefakt, brez lastnega potiska,
+sicer si z GitHubom prepisujeta isto datoteko.
 
 Izpadi: če vir ali posamezna postaja ne odgovori, se podatki iz drugih virov vseeno shranijo, že shranjene
 vrednosti ostanejo nespremenjene, prazne ure pa dopolni naslednji zagon, ki vir doseže (vreme in obisk do 60 dni

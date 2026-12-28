@@ -1,0 +1,62 @@
+# Fetches fresh data once a day, commits archive.json to main and publishes the page.
+# A pull request that touches the script runs the tests and a trial fetch from the real sources, without committing.
+name: Data
+on:
+  schedule:
+    - cron: "17 10 * * *"
+      timezone: "Europe/Ljubljana"
+  workflow_dispatch:
+  pull_request:
+    paths: [scripts/fetch_data.py, "tests/**", .github/workflows/data.yml]
+permissions:
+  contents: read
+env:
+  TZ: Europe/Ljubljana   # the script takes "yesterday" and the build time from the local clock
+  ARCHIVE: tnp-dashboard/archive.json
+defaults:
+  run:
+    shell: bash          # with pipefail, so a failed fetch is not hidden by tee
+jobs:
+  check:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v6
+      - run: python3 -m unittest discover tests
+      - name: Trial fetch (not committed)
+        run: python3 -u scripts/fetch_data.py "$ARCHIVE" | tee fetch.log
+      - name: Report missing data
+        run: sed -nE 's/^(OUTAGE|INCOMPLETE) /::warning::&/p' fetch.log
+
+  refresh:
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    concurrency:
+      group: data
+    permissions:
+      contents: write    # push archive.json
+      actions: write     # start the Pages workflow
+    steps:
+      - uses: actions/checkout@v6
+      - name: Fetch
+        run: python3 -u scripts/fetch_data.py "$ARCHIVE" | tee fetch.log
+      - name: Commit and push
+        run: |
+          end=$(python3 -c 'import json, sys; print(json.load(open(sys.argv[1]))["end"])' "$ARCHIVE")
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Data to $end" -- "$ARCHIVE"
+          git pull --rebase
+          git push
+      - name: Publish the page
+        # a push made with the workflow token does not start pages.yml by itself
+        run: gh workflow run pages.yml --ref main
+        env:
+          GH_TOKEN: ${{ github.token }}
+      - name: Report missing data
+        # what was fetched is already published; a source without any data turns the run red, so GitHub sends a mail
+        run: |
+          sed -nE 's/^(OUTAGE|INCOMPLETE) /::warning::&/p' fetch.log
+          ! grep -q '^OUTAGE ' fetch.log
